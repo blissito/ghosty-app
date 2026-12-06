@@ -24,6 +24,7 @@ struct NoticeItem: Identifiable, Equatable, Sendable {
     /// El SF Symbol de cada clase de aviso.
     var symbol: String {
         switch kind {
+        case "venta": "dollarsign.circle.fill"
         case "crm": "person.crop.circle.badge.exclamationmark"
         case "reply": "bubble.left.fill"
         case "error": "exclamationmark.triangle.fill"

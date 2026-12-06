@@ -206,7 +206,10 @@ struct ActivitySheet: View {
                     section("Nuevo", s.replies)
                     // Los avisos antes que las entregas: con muchos archivos, el brief y los
                     // avisos de Ventas quedaban hasta abajo y nadie los encontraba (Mariana, 19-nov).
-                    section("Últimos 30 días", s.history)
+                    // Como el Centro de notificaciones: partido por día (Brenda, 6-dic).
+                    ForEach(Self.byDay(s.history), id: \.title) { day in
+                        section(day.title, day.items)
+                    }
                     section("Entregas", s.deliveries)
                 }
             }
@@ -220,31 +223,70 @@ struct ActivitySheet: View {
         .refreshable { await NoticeHistory.shared.refresh() }
     }
 
+    /// «Hoy», «Ayer» y luego «jueves 3 de diciembre», en el orden en que llegan (más nuevo arriba).
+    static func byDay(_ items: [ActivityItem], now: Date = Date()) -> [(title: String, items: [ActivityItem])] {
+        let cal = Calendar.current
+        var days: [(title: String, items: [ActivityItem])] = []
+        for item in items.sorted(by: { $0.date > $1.date }) {
+            let title = dayTitle(item.date, cal: cal, now: now)
+            if let i = days.firstIndex(where: { $0.title == title }) {
+                days[i].items.append(item)
+            } else {
+                days.append((title, [item]))
+            }
+        }
+        return days
+    }
+
+    private static func dayTitle(_ d: Date, cal: Calendar, now: Date) -> String {
+        if cal.isDate(d, inSameDayAs: now) { return "Hoy" }
+        if let ayer = cal.date(byAdding: .day, value: -1, to: now), cal.isDate(d, inSameDayAs: ayer) { return "Ayer" }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "es_MX")
+        f.dateFormat = "EEEE d 'de' MMMM"
+        return f.string(from: d).capitalized(with: Locale(identifier: "es_MX"))
+    }
+
+    /// La hora a la derecha, como iOS: «ahora», «hace 5 min», «hace 3 h»; lo de antes, la hora o la fecha.
+    static func relativeTime(_ d: Date, now: Date = Date()) -> String {
+        let s = now.timeIntervalSince(d)
+        if s < 60 { return "ahora" }
+        if s < 3_600 { return "hace \(Int(s / 60)) min" }
+        if s < 6 * 3_600 { return "hace \(Int(s / 3_600)) h" }
+        return ChatsView.timeLabel(d, now: now)
+    }
+
     @ViewBuilder
     private func section(_ title: String, _ items: [ActivityItem]) -> some View {
         if !items.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title.uppercased())
-                    .font(.system(size: 12, weight: .semibold))
-                    .tracking(0.6)
-                    .foregroundStyle(Color.gInk3)
-                    .padding(.bottom, 4)
-                ForEach(items) { item in
-                    Button { onOpen(item) } label: { row(item) }
-                        .buttonStyle(.plain)
-                        .disabled(item.sessionID == nil && item.factoryRoute == nil && item.notice == nil)
-                        .accessibilityIdentifier("actividad-\(item.id)")
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Color.gInk2)
+                    .padding(.leading, 4)
+                // Una tarjeta sólida por grupo, con las filas separadas por una línea fina.
+                VStack(spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+                        if i > 0 {
+                            Rectangle().fill(Color.gHairline).frame(height: 0.5).padding(.leading, 64)
+                        }
+                        Button { onOpen(item) } label: { row(item) }
+                            .buttonStyle(.plain)
+                            .disabled(item.sessionID == nil && item.factoryRoute == nil && item.notice == nil)
+                            .accessibilityIdentifier("actividad-\(item.id)")
+                    }
                 }
+                .background(Color.gCard, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
         }
     }
 
     private func row(_ item: ActivityItem) -> some View {
-        HStack(spacing: 12) {
+        HStack(alignment: .top, spacing: 12) {
             leading(item)
-                .frame(width: 36, height: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
+                .frame(width: 38, height: 38)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(item.title)
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Color.gInk)
@@ -258,42 +300,54 @@ struct ActivitySheet: View {
                             .background(Color.gAmberTint, in: Capsule())
                             .fixedSize()
                     }
+                    Spacer(minLength: 4)
+                    if item.date > .distantPast {
+                        Text(Self.relativeTime(item.date))
+                            .font(.system(size: 12).monospacedDigit())
+                            .foregroundStyle(Color.gInk3)
+                            .fixedSize()
+                    }
                 }
-                Text(item.detail)
-                    .font(.system(size: 14))
-                    .foregroundStyle(item.kind == .permission ? Color.gDangerInk
-                                     : item.kind == .factory || item.notice?.urgent == true ? Color.gAmberInk
-                                     : Color.gInk3)
-                    .lineLimit(item.kind == .notice ? 2 : 1)
+                if !item.detail.isEmpty {
+                    Text(item.detail)
+                        .font(.system(size: 14))
+                        .foregroundStyle(item.kind == .permission ? Color.gDangerInk
+                                         : item.kind == .factory || item.notice?.urgent == true ? Color.gAmberInk
+                                         : Color.gInk3)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if item.date > .distantPast {
-                Text(ChatsView.timeLabel(item.date))
-                    .font(.system(size: 12).monospacedDigit())
-                    .foregroundStyle(Color.gInk3)
-                    .fixedSize()
-            }
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, 12)
+        .padding(.horizontal, 14)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
     private func leading(_ item: ActivityItem) -> some View {
-        if let symbol = item.symbol {
+        if item.notice?.kind == "venta" {
+            // Una venta cerrada: el ícono de dinero, en verde.
+            Image(systemName: "dollarsign.circle.fill")
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(Color.gGreenInk)
+                .frame(width: 38, height: 38)
+                .background(Color.gGreenTint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        } else if let symbol = item.symbol {
             // Lo urgente de ventas, en el ámbar de «te toca»; lo demás, en la marca.
             let urgent = item.pending || item.notice?.urgent == true
             Image(systemName: symbol)
                 .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(urgent ? Color.gAmberInk : Color.gPrimary)
-                .frame(width: 36, height: 36)
+                .frame(width: 38, height: 38)
                 .background(urgent ? Color.gAmberTint : Color.gPrimaryRing,
                             in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         } else if item.kind == .factory {
             // El ícono de la pestaña Fábrica, en el ámbar de «te toca».
             GhostyIcons.fabrica.dibujo(.gAmberInk, size: 20)
-                .frame(width: 36, height: 36)
+                .frame(width: 38, height: 38)
                 .background(Color.gAmberTint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         } else if let agent = item.agent {
             GhostyMascot(tone: agent.tone, height: 36)
@@ -304,7 +358,7 @@ struct ActivitySheet: View {
                             .foregroundStyle(.white)
                             .frame(width: 17, height: 17)
                             .background(Color.gDangerInk, in: Circle())
-                            .overlay(Circle().stroke(Color.gBg, lineWidth: 1.5))
+                            .overlay(Circle().stroke(Color.gCard, lineWidth: 1.5))
                     }
                 }
         }

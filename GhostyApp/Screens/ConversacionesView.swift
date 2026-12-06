@@ -245,7 +245,9 @@ struct ChatsView: View {
                 // Lo mismo que tocar un aviso: cambia de agente, marca leído y entra al hilo.
                 store.open(agent: agent.id, session: session)
             }
-            .presentationDetents([.medium, .large])
+            // Alta desde el inicio pero sin tocar el borde: con `.large` el gesto de cerrar chocaba
+            // con el Centro de notificaciones (Brenda, 6-dic). Con 0.9 queda aire bajo la isla.
+            .presentationDetents([.fraction(0.9)])
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(Theme.Radius.sheet)
             .presentationBackground(Color.gBg)
