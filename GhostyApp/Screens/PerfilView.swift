@@ -74,6 +74,7 @@ struct PerfilView: View {
     @State private var abrirConsentimiento = false
     @State private var brief = DailyDigestStore.shared
     @State private var verBrief = false
+    @State private var pushPrefs = PushPrefsStore.shared
     @State private var principal = DefaultAgentStore.shared
     @State private var verPrincipal = false
     @State private var webAbierta = false
@@ -176,6 +177,7 @@ struct PerfilView: View {
         .sheet(isPresented: $abrirConsentimiento) { AIConsentSheet() }
         .sheet(isPresented: $verBrief) { DailyDigestSheet() }
         .task { await brief.load() }
+        .task { await pushPrefs.load() }
         .task { await principal.load() }
         .sheet(isPresented: $verPrincipal) { DefaultAgentPickerSheet(store: store) }
         .sheet(isPresented: Binding(get: { store.integracionesPedidas },
@@ -309,6 +311,11 @@ struct PerfilView: View {
                         }
                         .buttonStyle(GhostyPressStyle(scale: 1, pressedBackground: .gFillStrong))
                         .accessibilityIdentifier("ajuste-brief-manana")
+                        divisorWA
+                    }
+                    // Sólo apaga el aviso para ti. Sin sesión o si gs no contestó, no sale.
+                    if let venta = pushPrefs.pref("venta") {
+                        renglonVentas(venta.enabled)
                         divisorWA
                     }
                     // 5.1.2(i): el permiso de IA de terceros se revisa y se retira aquí.
@@ -466,6 +473,32 @@ struct PerfilView: View {
         .padding(.vertical, 12)
         .padding(.horizontal, 16)
         .contentShape(Rectangle())
+    }
+
+    /// El switch del push «💰 <agente> cerró una venta»: cambia al instante y regresa si gs falla.
+    private func renglonVentas(_ enabled: Bool) -> some View {
+        HStack(spacing: 16) {
+            Image(systemName: "dollarsign.circle")
+                .font(.system(size: 19))
+                .foregroundStyle(Color.gInk2)
+                .frame(width: 24)
+            Toggle(isOn: Binding(get: { enabled },
+                                 set: { on in Task { await pushPrefs.set("venta", enabled: on) } })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Avisos de ventas cerradas")
+                        .font(.system(size: 16))
+                        .foregroundStyle(Color.gInk)
+                    Text("Sólo para ti; tu equipo los sigue recibiendo.")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Color.gInk3)
+                        .lineLimit(2)
+                }
+            }
+            .tint(Color.gPrimary)
+            .accessibilityIdentifier("ajuste-avisos-ventas")
+        }
+        .padding(.vertical, 12)
+        .padding(.horizontal, 16)
     }
 
     /// La entrada de la fábrica: con lo que te toca en ámbar, como en Teams.
