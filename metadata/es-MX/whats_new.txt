@@ -1,1 +1,5 @@
+Cuando tu agente cierra una venta, te llega un aviso con su propio sonido. Si no lo quieres, apágalo en Perfil con el switch «Avisos de ventas cerradas»: sólo se apaga para ti y tu equipo los sigue recibiendo.
+
+La hoja de Avisos se rediseñó: abre alta, se cierra deslizando hacia abajo y ordena todo por día, como el Centro de notificaciones.
+
 Desarrollo se ve igual que en la web: cada pendiente en su columna, con lo que sigue y a quién le toca, y Hecho y Detenidos al final con su cuenta. Las acciones ahora te dicen que están trabajando y te avisan al terminar. Antes de mandar un pendiente a la nube ves cuántas cajas tienes libres. Y ya puedes editar un criterio y leer el log de la vista previa desde el teléfono.
