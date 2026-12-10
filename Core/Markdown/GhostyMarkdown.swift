@@ -278,6 +278,9 @@ extension MarkdownUI.Theme {
                 config.label
                     .relativeLineSpacing(.em(0.25))
                     .markdownMargin(top: 6)
+                    // Sin esto una viñeta larga se cortaba con «…» (10-dic): igual que el blockquote,
+                    // que pida su alto completo en vez de aceptar el que le proponga la pila.
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .bulletedListMarker { _ in
                 Circle()
