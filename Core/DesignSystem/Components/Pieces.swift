@@ -276,7 +276,7 @@ struct AgentHeader: View {
 
             Button { onTap?() } label: {
                 HStack(spacing: 8) {
-                    AgentAvatar(tone: agent.tone, size: 32)
+                    AgentAvatar(tone: agent.tone, color: agent.color, size: 32)
                         // Late mientras trabaja: el «cargando» de la cabecera sin texto.
                         .scaleEffect(latiendo ? 1.08 : 1)
                         .animation(trabajando

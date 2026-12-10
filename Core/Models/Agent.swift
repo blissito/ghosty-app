@@ -45,6 +45,8 @@ struct Agent: Identifiable, Equatable, Sendable {
     var space: AgentSpace? = nil
     /// Modelo legible («DeepSeek Flash»). nil = gs viejo.
     var model: String? = nil
+    /// Color del fantasma (#rrggbb) que manda gs, el mismo de la web. nil = se pinta por `tone`.
+    var color: String? = nil
 }
 
 /// El espacio de un agente: la lista se agrupa por esto cuando hay más de uno. Un agente

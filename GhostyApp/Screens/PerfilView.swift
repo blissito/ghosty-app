@@ -818,7 +818,7 @@ struct PerfilView: View {
                            uso: PersonalUsage?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                AgentAvatar(tone: a.tone, size: 26)
+                AgentAvatar(tone: a.tone, color: a.color, size: 26)
                 Text(a.name)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Color.gInk)

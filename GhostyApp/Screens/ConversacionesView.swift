@@ -475,7 +475,7 @@ struct ChatsView: View {
                              id: "chip-\(a.id)") {
                             filtro = filtro == a.id ? nil : a.id
                         } icono: {
-                            AgentAvatar(tone: a.tone, size: 24)
+                            AgentAvatar(tone: a.tone, color: a.color, size: 24)
                         }
                         .id(a.id)
                     }
@@ -584,7 +584,7 @@ struct ChatsView: View {
             // Sólo el fantasma, sin aro ni fondo: como la foto de un contacto.
             // El fantasma solo, a su tamaño: dentro del círculo blanco de `AgentAvatar` se
             // dibujaba al 66 % y ese hueco invisible separaba mucho el título.
-            GhostyMascot(tone: f.agent.tone, height: 54)
+            GhostyMascot(tone: f.agent.tone, color: f.agent.color, height: 54)
                 .frame(width: 48, height: 58)
                 // Seleccionada: la palomita verde sobre el avatar, como WhatsApp.
                 .overlay(alignment: .bottomTrailing) {
@@ -856,7 +856,7 @@ struct NuevaConversacionSheet: View {
     private func fila(_ a: Agent) -> some View {
         Button { onElegir(a) } label: {
             HStack(spacing: 12) {
-                AgentAvatar(tone: a.tone, size: 40)
+                AgentAvatar(tone: a.tone, color: a.color, size: 40)
                     .frame(width: 48, height: 48)
                     .background(Circle().fill(Color.gPrimaryTint))
                 VStack(alignment: .leading, spacing: 2) {

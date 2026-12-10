@@ -206,7 +206,7 @@ struct ArtifactsView: View {
                     ForEach(agentes) { a in
                         chipDeFiltro(a.name, activo: agenteElegido == a.id, id: "archivos-agente-\(a.id)") {
                             agenteElegido = agenteElegido == a.id ? nil : a.id
-                        } icono: { AgentAvatar(tone: a.tone, size: 24) }
+                        } icono: { AgentAvatar(tone: a.tone, color: a.color, size: 24) }
                     }
                 }
             }

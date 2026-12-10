@@ -343,7 +343,7 @@ struct ConversationView: View {
     private var primeraVez: some View {
         VStack(alignment: .leading, spacing: 0) {
             // 76 con aro de 8 (`#ECEAFB`) y la sombra morada `0 10px 30px rgba(91,75,214,.25)`.
-            AgentAvatar(tone: store.selectedAgent?.tone ?? .lila, size: 76)
+            AgentAvatar(tone: store.selectedAgent?.tone ?? .lila, color: store.selectedAgent?.color, size: 76)
                 .background(Circle().fill(Color.gPrimaryRing).padding(-8))
                 .shadow(color: Theme.Shadow.morado.opacity(0.25), radius: 15, y: 10)
                 .padding(.leading, 8 + 8)

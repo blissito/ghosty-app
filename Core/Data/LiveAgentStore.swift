@@ -648,7 +648,8 @@ final class LiveAgentStore: AgentStoring {
                   compartidoPor: c.compartidoPor,
                   ultimaActividad: c.ultimaActividad,
                   space: c.space,
-                  model: c.model)
+                  model: c.model,
+                  color: c.color)
         }
         // La extensión de avisos pinta el fantasma del agente que contestó y no tiene cómo
         // saber su tono (sale de la posición en ESTA lista): se lo dejamos en el App Group.

@@ -775,6 +775,7 @@ enum GhostyAPI {
                 space: AgentSpace(json: a["espacio"] as? [String: Any]),
                 model: a["modelo"] as? String,
                 tono: a["tono"] as? String,
+                color: a["color"] as? String,
                 nativeSubagents: a["subagentesNativos"] as? Bool
             ))
         }

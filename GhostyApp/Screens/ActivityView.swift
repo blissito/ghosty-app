@@ -350,7 +350,7 @@ struct ActivitySheet: View {
                 .frame(width: 38, height: 38)
                 .background(Color.gAmberTint, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         } else if let agent = item.agent {
-            GhostyMascot(tone: agent.tone, height: 36)
+            GhostyMascot(tone: agent.tone, color: agent.color, height: 36)
                 .overlay(alignment: .bottomTrailing) {
                     if item.kind == .permission {
                         Image(systemName: "hand.raised.fill")

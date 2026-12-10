@@ -23,7 +23,7 @@ struct MakeDefaultAgentConfirm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                AgentAvatar(tone: agent.tone, size: 44)
+                AgentAvatar(tone: agent.tone, color: agent.color, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("¿\(agent.name) como tu agente principal?")
                         .font(.system(size: 19, weight: .bold))
@@ -131,7 +131,7 @@ struct DefaultAgentPickerSheet: View {
                             if !es { withAnimation(.snappy) { pending = a } }
                         } label: {
                             HStack(spacing: 12) {
-                                AgentAvatar(tone: a.tone, size: 40)
+                                AgentAvatar(tone: a.tone, color: a.color, size: 40)
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(spacing: 6) {
                                         Text(a.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.gInk)

@@ -66,7 +66,7 @@ struct CambiarAgenteSheet: View {
                     GhostySheetRow(title: agente.name, subtitle: Self.subtitulo(agente, agrupado: gs.count > 1),
                                    selected: elegido,
                                    action: { elegir(agente) },
-                                   leading: { AgentAvatar(tone: agente.tone, size: 40) },
+                                   leading: { AgentAvatar(tone: agente.tone, color: agente.color, size: 40) },
                                    // Sólo elegir: el uso vive en Perfil y en la hoja del agente de arriba.
                                    extra: { if defaults.isDefault(agente.id) { DefaultAgentBadge().padding(.top, 3) } })
                         .contextMenu {

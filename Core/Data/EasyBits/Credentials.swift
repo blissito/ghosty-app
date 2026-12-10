@@ -27,6 +27,9 @@ struct AgentAccount: Identifiable, Codable, Equatable {
     /// El tono del fantasma que manda gs (`lila`, `azul`, `durazno`, `lila-claro`). Desde el
     /// 2026-10-01 MiniGhosty y su familia van en lila claro; lo desconocido cae en lila.
     var tono: String? = nil
+    /// El color del fantasma (#rrggbb) que manda gs desde el 10-dic-2026: el MISMO de la web y
+    /// Teams (`persona.color` o `colorFor(id)`). `nil` = gs viejo: se usa `tono`.
+    var color: String? = nil
     /// gs dice si este agente tiene subagentes nativos en esta app (`subagentesNativos`).
     /// `nil` = gs viejo que no lo manda.
     var nativeSubagents: Bool? = nil

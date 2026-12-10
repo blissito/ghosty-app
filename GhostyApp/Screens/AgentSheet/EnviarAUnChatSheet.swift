@@ -44,7 +44,7 @@ struct EnviarAUnChatSheet: View {
                 GhostySheetRow(title: f.title,
                                subtitle: "\(f.agent.name) · \(ChatsView.timeLabel(f.date))",
                                action: { elegir(f) }) {
-                    AgentAvatar(tone: f.agent.tone, size: 36)
+                    AgentAvatar(tone: f.agent.tone, color: f.agent.color, size: 36)
                 } extra: { EmptyView() }
                 .accessibilityIdentifier("enviar-chat-\(f.id)")
             }

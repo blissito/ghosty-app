@@ -77,7 +77,7 @@ struct GhostyTabBar: View {
                     ZStack {
                         Circle().fill(Color.white)
                         if let agente {
-                            GhostyMascot(tone: agente.tone, height: 32)
+                            GhostyMascot(tone: agente.tone, color: agente.color, height: 32)
                                 .offset(y: 1)
                         }
                     }

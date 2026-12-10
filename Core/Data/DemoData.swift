@@ -300,7 +300,7 @@ extension LiveAgentStore {
         // El mismo tono que en vivo (`tonoDeAgente`): el ghosty-lite de la demo sale lila claro.
         agents = DemoData.cuentas.enumerated().map { i, c in
             Agent(id: c.id, name: c.name, tone: c.tonoDeAgente(indice: i),
-                  status: .idle(since: "listo"), engine: c.motor ?? "Ghosty Studio", space: c.space, model: c.model)
+                  status: .idle(since: "listo"), engine: c.motor ?? "Ghosty Studio", space: c.space, model: c.model, color: c.color)
         }
         selectedAgentID = DemoData.cuentas[0].id
 

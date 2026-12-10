@@ -21,7 +21,7 @@ struct AgentSheetView: View {
             .padding(.top, 16)
 
             VStack(spacing: 5) {
-                GhostyMascot(tone: agent.tone, height: 52)
+                GhostyMascot(tone: agent.tone, color: agent.color, height: 52)
                 Text(agent.name).font(.gDisplay(16)).foregroundStyle(Color.gInk)
                 StatusLine(status: store.estado(de: agent.id)).font(.system(size: 12.5))
             }
