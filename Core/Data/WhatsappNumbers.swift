@@ -47,7 +47,9 @@ enum WhatsappAPI {
 
     struct Snapshot: Sendable {
         var numbers: [WhatsappNumber]
-        var salesUrl: URL?
+        /// La página de Canales del agente en la web. `nil` si la cuenta no tiene Sales: la web
+        /// mandaría a comprar fuera de la tienda (guía 3.1.1 de Apple), así que no se enlaza.
+        var connectUrl: URL?
     }
 
     private static func url(_ agentID: String) -> URL {
@@ -84,7 +86,7 @@ enum WhatsappAPI {
             throw Failure.message((j["detalle"] as? String) ?? (j["error"] as? String) ?? "El servidor contestó \(code).")
         }
         let numbers = ((j["numbers"] as? [[String: Any]]) ?? []).compactMap(WhatsappNumber.init)
-        return Snapshot(numbers: numbers, salesUrl: (j["salesUrl"] as? String).flatMap(URL.init(string:)))
+        return Snapshot(numbers: numbers, connectUrl: (j["connectUrl"] as? String).flatMap(URL.init(string:)))
     }
 }
 
@@ -94,7 +96,7 @@ final class WhatsappNumbersStore {
     let agentID: String
     /// `nil` mientras carga la primera vez.
     private(set) var numbers: [WhatsappNumber]?
-    private(set) var salesUrl: URL?
+    private(set) var connectUrl: URL?
     var error: String?
     @ObservationIgnored private var savesInFlight = 0
 
@@ -109,14 +111,16 @@ final class WhatsappNumbersStore {
                     WhatsappNumber(id: "demo-wa-2", label: "Soporte", phoneNumber: "+52 55 8765 4321", mine: false, recordsOnly: true),
                     WhatsappNumber(id: "demo-wa-3", label: "Sucursal Centro", phoneNumber: "+52 33 5555 0101", mine: false, takenByOther: true),
                 ]
-                salesUrl = Session.base.appendingPathComponent("app/agents")
+                // `GHOSTY_DEMO_WA_SIN_SALES=1`: cuenta sin Sales, sin liga a la web.
+                connectUrl = Gancho.valor("GHOSTY_DEMO_WA_SIN_SALES") == "1" ? nil
+                    : Session.base.appendingPathComponent("app/agents/demo-1/canales")
             }
             return
         }
         do {
             let s = try await WhatsappAPI.load(agentID: agentID)
             // Una lectura que llega tarde no pisa un toque que aún se está guardando.
-            if savesInFlight == 0 { numbers = s.numbers; salesUrl = s.salesUrl }
+            if savesInFlight == 0 { numbers = s.numbers; connectUrl = s.connectUrl }
             error = nil
         } catch {
             self.error = error.localizedDescription
@@ -138,7 +142,7 @@ final class WhatsappNumbersStore {
         do {
             let s = try await WhatsappAPI.toggle(agentID: agentID, numberId: numberId, on: on, take: take)
             // Sólo el último toque pinta lo que contestó gs.
-            if savesInFlight == 1 { numbers = s.numbers; salesUrl = s.salesUrl ?? salesUrl }
+            if savesInFlight == 1 { numbers = s.numbers; connectUrl = s.connectUrl }
             error = nil
             return nil
         } catch let f as WhatsappAPI.Failure {

@@ -92,6 +92,22 @@ final class RecorridoUITests: XCTestCase {
                       "tocar el velo no cerró la hoja")
     }
 
+    /// Cuenta sin Sales y sin números: nada de botón a la web (guía 3.1.1 de Apple, la web
+    /// mandaría a comprar), sólo el texto neutro.
+    func testCanalesWhatsappSinSales() {
+        app.terminate()
+        app.launchEnvironment["GHOSTY_SHEET"] = "1"
+        app.launchEnvironment["GHOSTY_DEMO_WA"] = "vacio"
+        app.launchEnvironment["GHOSTY_DEMO_WA_SIN_SALES"] = "1"
+        app.launch()
+        let canales = app.buttons["hoja-canales"]
+        XCTAssertTrue(canales.waitForExistence(timeout: 10), "no abrió la hoja del agente con su fila de Canales")
+        canales.tap()
+        XCTAssertTrue(app.staticTexts["wa-conectar-texto"].waitForExistence(timeout: 3), "falta el texto neutro sin Sales")
+        XCTAssertFalse(app.buttons["wa-conectar-web"].exists, "sin Sales no va botón a la web (3.1.1)")
+        foto("03d-canales-sin-sales")
+    }
+
     private func foto(_ nombre: String) {
         let img = XCUIScreen.main.screenshot()
         let a = XCTAttachment(screenshot: img)
@@ -369,6 +385,7 @@ final class RecorridoUITests: XCTestCase {
         let ventas = app.switches["wa-numero-demo-wa-1"]
         XCTAssertTrue(ventas.waitForExistence(timeout: 3), "tocar Canales no abrió los números de WhatsApp")
         XCTAssertEqual(ventas.value as? String, "1", "el número que contesta el agente no salió prendido")
+        XCTAssertTrue(app.buttons["wa-conectar-web"].exists, "con Sales falta «Conectar otro número en la web»")
         foto("03a-canales-whatsapp")
         let soporte = app.switches["wa-numero-demo-wa-2"]
         soporte.switches.firstMatch.exists ? soporte.switches.firstMatch.tap() : soporte.tap()

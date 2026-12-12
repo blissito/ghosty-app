@@ -49,7 +49,7 @@ struct CanalesWhatsappView: View {
                             }
                             .background(Color.gFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            if store.salesUrl != nil { botonConectar(plano: true) }
+                            conectar(plano: true)
                         }
                     } else {
                         ProgressView().padding(.top, 40)
@@ -131,19 +131,29 @@ struct CanalesWhatsappView: View {
                 .font(.system(size: 15))
                 .foregroundStyle(Color.gInk)
                 .multilineTextAlignment(.center)
-            Text("Conecta tu número de WhatsApp Business en la web y luego préndelo aquí.")
-                .font(.system(size: 13))
-                .foregroundStyle(Color.gInk3)
-                .multilineTextAlignment(.center)
-            if store.salesUrl != nil { botonConectar(plano: false) }
+            conectar(plano: false)
         }
         .padding(.top, 30)
         .padding(.horizontal, 12)
     }
 
-    private func botonConectar(plano: Bool) -> some View {
+    /// Con `connectUrl`, botón a Canales en la web (con sesión). Sin él (cuenta sin Sales), sólo
+    /// texto neutro: la web mandaría a comprar fuera de la tienda (guía 3.1.1 de Apple).
+    @ViewBuilder private func conectar(plano: Bool) -> some View {
+        if let u = store.connectUrl {
+            botonConectar(u, plano: plano)
+        } else {
+            Text("Conecta tu número de WhatsApp Business desde ghosty.studio.")
+                .font(.system(size: 13))
+                .foregroundStyle(Color.gInk3)
+                .multilineTextAlignment(.center)
+                .accessibilityIdentifier("wa-conectar-texto")
+        }
+    }
+
+    private func botonConectar(_ u: URL, plano: Bool) -> some View {
         Button {
-            if let u = store.salesUrl { WebLink.open(u, with: openURL) }
+            WebLink.open(u, with: openURL)
         } label: {
             Text(plano ? "Conectar otro número en la web" : "Conectar un número en la web")
                 .font(.system(size: 15, weight: .semibold))
