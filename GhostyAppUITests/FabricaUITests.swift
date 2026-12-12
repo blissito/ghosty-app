@@ -229,8 +229,14 @@ final class FabricaUITests: XCTestCase {
         app.launchEnvironment["GHOSTY_DEMO"] = "1"
         app.launch()
         let pestana = app.buttons["tab-fabrica"]
-        XCTAssertTrue(pestana.waitForExistence(timeout: 20), "no apareció la pestaña «Fábrica»")
-        pestana.tap()
+        if pestana.waitForExistence(timeout: 8) { pestana.tap(); return }
+        // La Fábrica ya no siempre es pestaña: también se entra desde Perfil.
+        let perfil = app.buttons["tab-perfil"]
+        XCTAssertTrue(perfil.waitForExistence(timeout: 10), "no apareció la pestaña «Perfil»")
+        perfil.tap()
+        let fila = app.buttons["ajuste-fabrica"]
+        XCTAssertTrue(fila.waitForExistence(timeout: 5), "no apareció «Fábrica» en Perfil")
+        fila.tap()
     }
 
     /// Toca una fila de la lista, bajando si la tapa la barra de pestañas.
@@ -367,7 +373,7 @@ final class FabricaUITests: XCTestCase {
     }
 
     /// Cortesía de lugar (21-oct): el plan estaba lleno y gs prestó la caja esta vez. La tarjeta
-    /// «Lugar» dice quién ocupa cada lugar y lleva a los planes; no es un error.
+    /// «Lugar» dice quién ocupa cada lugar; no es un error (y en iOS no lleva a comprar).
     func testLugarCortesiaDemo() {
         abrirFabrica()
         tocar("pedido-45")
@@ -375,8 +381,10 @@ final class FabricaUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 5), "la cortesía de lugar no sale en el detalle")
         XCTAssertEqual(app.staticTexts["lugar-titulo"].label, "Cortesía de octubre")
         XCTAssertTrue(app.descendants(matching: .any)["lugar-ocupantes"].exists, "la tarjeta no dice quién ocupa los lugares")
-        XCTAssertTrue(app.buttons["lugar-agregar"].exists, "falta «Agregar 1 lugar»")
-        XCTAssertTrue(app.buttons["lugar-planes"].exists, "falta «Ver planes»")
+        // Guía 3.1.1/3.1.3 de Apple: en iOS nada de comprar lugares ni ver planes fuera de la app.
+        XCTAssertFalse(app.buttons["lugar-agregar"].exists, "«Agregar 1 lugar» no va en iOS (3.1.1)")
+        XCTAssertFalse(app.buttons["lugar-planes"].exists, "«Ver planes» no va en iOS (3.1.1)")
+        XCTAssertTrue(app.staticTexts["lugar-sin-libres"].exists, "falta «Sin lugares libres por ahora.»")
         XCTAssertFalse(app.staticTexts["lugar-chip"].exists, "la cortesía recién prestada no lleva la ficha de usada")
         foto("l1-cortesia")
     }
@@ -391,7 +399,7 @@ final class FabricaUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["lugar-fila"].label.contains("Va 2 en la fila"), "no dice qué lugar lleva en la fila")
         XCTAssertTrue(app.staticTexts["lugar-fila"].label.contains("#45"), "no dice quién va delante")
         XCTAssertTrue(app.staticTexts["lugar-chip"].label.contains("se renueva"), "falta la ficha de cortesía usada")
-        XCTAssertTrue(app.buttons["lugar-planes"].exists, "falta «Ver planes»")
+        XCTAssertFalse(app.buttons["lugar-planes"].exists, "«Ver planes» no va en iOS (3.1.1)")
         // Quien no es admin no agrega el lugar: avisa al admin. Y la preview que sólo espera se libera.
         XCTAssertFalse(app.buttons["lugar-agregar"].exists, "quien no es admin no debería ver «Agregar 1 lugar»")
         XCTAssertTrue(app.buttons["lugar-avisar"].exists, "falta «Avisar al admin»")

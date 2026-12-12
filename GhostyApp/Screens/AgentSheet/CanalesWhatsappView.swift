@@ -143,7 +143,7 @@ struct CanalesWhatsappView: View {
 
     private func botonConectar(plano: Bool) -> some View {
         Button {
-            if let u = store.salesUrl { openURL(u) }
+            if let u = store.salesUrl { WebLink.open(u, with: openURL) }
         } label: {
             Text(plano ? "Conectar otro número en la web" : "Conectar un número en la web")
                 .font(.system(size: 15, weight: .semibold))

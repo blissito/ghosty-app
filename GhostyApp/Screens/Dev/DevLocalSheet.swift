@@ -262,9 +262,7 @@ struct DevLocalSheet: View {
                     .font(.system(size: 13, weight: .medium)).foregroundStyle(cap.fits ? Color.gInk3 : Color.gAmberInk)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("dev-capacity")
-                    if cap.blocked, let u = cap.buyURL {
-                        Button("Conseguir más cajas") { openURL(u) }.font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.gPrimaryPressed)
-                    }
+                    // Guía 3.1.1/3.1.3 de Apple: sin botón para comprar cajas fuera de la app.
                 }
                 actionsList
                 if let c = run.compose {

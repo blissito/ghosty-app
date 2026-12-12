@@ -447,20 +447,18 @@ struct FactoryRunView: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("lugar-ocupantes")
             }
-            if let url = n.plansUrl.flatMap(URL.init(string:)) {
-                HStack(spacing: 10) {
-                    if n.canAddSlot {
-                        let add = n.addSlotUrl.flatMap(URL.init(string:)) ?? url
-                        slotButton("Agregar 1 lugar", "plus", primary: true, id: "lugar-agregar") { openURL(add) }
-                    } else if n.notifyAdmin?.available ?? true {
-                        slotButton("Avisar al admin", "bell", primary: true, id: "lugar-avisar") { Task { await act(.notifyAdmin) } }
-                            .disabled(busy)
-                    } else {
-                        slotButton(Self.notifiedLabel(n.notifyAdmin?.nextAt), "checkmark", primary: false, id: "lugar-avisado") {}
-                            .disabled(true)
-                    }
-                    slotButton(n.suggestUpgrade ? "Subir de plan" : "Ver planes", "square.stack.3d.up", primary: false, id: "lugar-planes") { openURL(url) }
-                }
+            // Guía 3.1.1/3.1.3 de Apple: en iOS no se manda a comprar fuera de la app (lugares ni
+            // planes). Sólo se avisa al admin; sin precios ni llamados a pagar.
+            if n.canAddSlot {
+                // Quien podría comprar el lugar es el dueño: en iOS sólo se le dice cómo va.
+                Text("Sin lugares libres por ahora.").gCaption()
+                    .accessibilityIdentifier("lugar-sin-libres")
+            } else if n.notifyAdmin?.available ?? true {
+                slotButton("Avisar al admin", "bell", primary: true, id: "lugar-avisar") { Task { await act(.notifyAdmin) } }
+                    .disabled(busy)
+            } else {
+                slotButton(Self.notifiedLabel(n.notifyAdmin?.nextAt), "checkmark", primary: false, id: "lugar-avisado") {}
+                    .disabled(true)
             }
         }
         .padding(16)

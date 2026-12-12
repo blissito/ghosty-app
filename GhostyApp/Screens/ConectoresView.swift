@@ -217,7 +217,7 @@ struct ConectoresPane: View {
                 let cargando = trabajando == c.id
                 // Administrarlo del otro lado (GitHub: «Repos»). Lo manda gs.
                 if c.conectado, !cargando, let m = c.manage, let u = m.url {
-                    Button { abrir(u) } label: {
+                    Button { WebLink.open(u, with: abrir) } label: {
                         Text(m.label)
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Color.gDark)

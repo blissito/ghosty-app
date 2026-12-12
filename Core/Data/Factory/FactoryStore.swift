@@ -263,7 +263,7 @@ final class FactoryStore {
             return n
         }
         return FactorySlotNote(kind: "courtesy", title: "Cortesía de octubre",
-                               message: "Tu plan tiene 3 lugares, ocupados por #40, #39 y la preview del PR #92. Esta vez te prestamos la caja para que #45 no espere: es tu cortesía de octubre. Si se repite, agrega un lugar o mira los planes.",
+                               message: "Tu plan tiene 3 lugares, ocupados por #40, #39 y la preview del PR #92. Esta vez te prestamos la caja para que #45 no espere: es tu cortesía de octubre. Si se repite, tu pedido espera su turno.",
                                occupants: occupants, position: nil, ahead: [], chip: nil, suggestUpgrade: false, plansUrl: plans)
     }
 

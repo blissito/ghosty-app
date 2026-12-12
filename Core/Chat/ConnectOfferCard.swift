@@ -188,7 +188,7 @@ struct ConnectOfferCard: View {
                         .accessibilityIdentifier("connect-offer-reconnect-\(connectorID)")
                 }
                 if let m = item?.manage, let u = m.url {
-                    Button { openURL(u) } label: {
+                    Button { WebLink.open(u, with: openURL) } label: {
                         HStack(spacing: 3) {
                             Text(m.label)
                             Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold))
