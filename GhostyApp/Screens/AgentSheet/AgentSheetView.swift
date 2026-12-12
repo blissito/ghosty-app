@@ -8,6 +8,10 @@ struct AgentSheetView: View {
     let store: LiveAgentStore
     var onAjustes: () -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var verWhatsapp = false
+
+    /// Sólo el dueño decide qué números contesta: un agente compartido contigo no enseña la fila.
+    private var esMio: Bool { agent.compartidoPor == nil && agent.space?.kind != .shared }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,6 +32,11 @@ struct AgentSheetView: View {
             .padding(.top, 10)
 
             ScrollView {
+                if esMio {
+                    filaWhatsapp
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 14)
+                }
                 UsagePane(agent: agent)
                 // El contenido de la hoja no debe quedar pegado al borde inferior:
                 // con varios turnos el último se leía a medias.
@@ -37,6 +46,39 @@ struct AgentSheetView: View {
             .scrollIndicators(.hidden)
         }
         .background(Color.gBg)
+        .sheet(isPresented: $verWhatsapp) {
+            CanalesWhatsappView(agent: agent)
+                #if os(iOS)
+                .presentationDetents([.large])
+                .presentationCornerRadius(Theme.Radius.sheet)
+                #endif
+        }
+    }
+
+    /// La entrada a «Canales · WhatsApp»: prender o apagar los números que contesta.
+    private var filaWhatsapp: some View {
+        Button { verWhatsapp = true } label: {
+            HStack(spacing: 16) {
+                Image(systemName: "phone.bubble")
+                    .font(.system(size: 19))
+                    .foregroundStyle(Color.gInk2)
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Canales · WhatsApp").font(.system(size: 16)).foregroundStyle(Color.gInk)
+                    Text("Elige qué números contesta").font(.system(size: 13)).foregroundStyle(Color.gInk3)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Color.gChevron)
+            }
+            .padding(.vertical, 12)
+            .padding(.horizontal, 16)
+            .background(Color.gFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(GhostyPressStyle(scale: 1, pressedBackground: .gFillStrong))
+        .accessibilityIdentifier("hoja-canales")
     }
 }
 

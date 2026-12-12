@@ -362,6 +362,28 @@ final class RecorridoUITests: XCTestCase {
         let cerrarHoja = app.buttons["cerrar-hoja"].firstMatch
         XCTAssertTrue(cerrarHoja.waitForExistence(timeout: 3), "tocar el agente no abrió su hoja")
         foto("03-hoja")
+        // 2-bis. «Canales · WhatsApp»: los números con su switch; prender el de otro agente pregunta.
+        let canales = app.buttons["hoja-canales"]
+        XCTAssertTrue(canales.waitForExistence(timeout: 3), "no está la fila de Canales · WhatsApp en la hoja")
+        canales.tap()
+        let ventas = app.switches["wa-numero-demo-wa-1"]
+        XCTAssertTrue(ventas.waitForExistence(timeout: 3), "tocar Canales no abrió los números de WhatsApp")
+        XCTAssertEqual(ventas.value as? String, "1", "el número que contesta el agente no salió prendido")
+        foto("03a-canales-whatsapp")
+        let soporte = app.switches["wa-numero-demo-wa-2"]
+        soporte.switches.firstMatch.exists ? soporte.switches.firstMatch.tap() : soporte.tap()
+        XCTAssertTrue(NSPredicate(format: "value == '1'").evaluate(with: soporte), "el switch de Soporte no prendió")
+        let ajeno = app.switches["wa-numero-demo-wa-3"]
+        ajeno.switches.firstMatch.exists ? ajeno.switches.firstMatch.tap() : ajeno.tap()
+        let quitar = app.buttons["wa-quitar-confirmar"].firstMatch
+        XCTAssertTrue(quitar.waitForExistence(timeout: 3), "prender el número de otro agente no preguntó «¿Quitárselo?»")
+        foto("03b-quitarselo")
+        quitar.tap()
+        let prendido = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: ajeno)
+        XCTAssertEqual(XCTWaiter().wait(for: [prendido], timeout: 3), .completed, "confirmar no prendió el número")
+        foto("03c-canales-prendidos")
+        app.buttons["cerrar-canales"].tap()
+        XCTAssertTrue(app.buttons["cerrar-canales"].waitForNonExistence(timeout: 3), "Canales no cerró")
         cerrarHoja.tap()
         XCTAssertTrue(cerrarHoja.waitForNonExistence(timeout: 3), "la hoja del agente no cerró")
 
