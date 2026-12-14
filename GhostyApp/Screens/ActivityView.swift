@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Una línea de «Actividad»: algo que pasó mientras no mirabas.
 struct ActivityItem: Identifiable {
-    enum Kind { case permission, reply, delivery, factory, notice }
+    enum Kind { case permission, reply, delivery, factory, notice, task }
     let id: String
     let kind: Kind
     /// `nil` sólo en los pedidos de la Fábrica: son del espacio, no de un agente.
@@ -19,6 +19,8 @@ struct ActivityItem: Identifiable {
     var notice: NoticeItem?
     /// Pendiente según gs (ventas urgentes sin atender): va arriba con su marca.
     var pending = false
+    /// Una tarea en curso con pasos contados (subagentes): se pinta su barra.
+    var progress: (done: Int, total: Int)?
 }
 
 /// Lo que va en «Actividad», sacado del estado que YA tiene el teléfono.
@@ -38,9 +40,39 @@ enum ActivityFeed {
         var deliveries: [ActivityItem] = []
         /// Los push de los últimos 30 días que ya no esperan nada (`NoticeHistory`).
         var history: [ActivityItem] = []
+        /// Lo que los agentes traen entre manos (Tareas `working`/`upcoming`): «En curso» de «Hoy».
+        var working: [ActivityItem] = []
         /// Cuántos avisos de gs siguen pendientes, sin contar permisos (ésos ya están en `waiting`).
         var serverPending = 0
-        var isEmpty: Bool { waiting.isEmpty && replies.isEmpty && deliveries.isEmpty && history.isEmpty }
+        var isEmpty: Bool {
+            waiting.isEmpty && replies.isEmpty && deliveries.isEmpty && history.isEmpty && working.isEmpty
+        }
+        /// «Te llegó» de «Hoy»: respuestas sin ver y lo entregado en las últimas 24 h. No espera
+        /// nada de ti (un video que encargaste no «te necesita»: te lo entregan; bliss, 14-dic).
+        var arrived: [ActivityItem] {
+            let day = Date().addingTimeInterval(-86_400)
+            return (replies + deliveries.filter { $0.date > day }).sorted { $0.date > $1.date }
+        }
+        /// Las entregas más viejas que no caben en «Te llegó».
+        var olderDeliveries: [ActivityItem] {
+            let day = Date().addingTimeInterval(-86_400)
+            return deliveries.filter { $0.date <= day }
+        }
+        /// Algo se frena sin ti (permiso, decisión, venta): sólo entonces la tarjeta va en ámbar.
+        var blocks: Bool { !waiting.isEmpty }
+
+        /// «1 espera tu permiso · 6 te contestaron · 1 entrega», sin las partes en cero.
+        var verbs: [String] {
+            let permissions = waiting.filter { $0.kind == .permission }.count
+            let decisions = waiting.count - permissions
+            let delivered = arrived.filter { $0.kind == .delivery }.count
+            var parts: [String] = []
+            if permissions > 0 { parts.append("\(permissions) \(permissions == 1 ? "espera" : "esperan") tu permiso") }
+            if decisions > 0 { parts.append("\(decisions) por decidir") }
+            if !replies.isEmpty { parts.append("\(replies.count) te \(replies.count == 1 ? "contestó" : "contestaron")") }
+            if delivered > 0 { parts.append("\(delivered) \(delivered == 1 ? "entrega" : "entregas")") }
+            return parts
+        }
         /// El número de la campanita: lo que te espera en vivo + lo pendiente en gs. Las
         /// entregas y el historial no cuentan, no tienen «leído».
         var attentionCount: Int { waiting.filter { !$0.pending }.count + replies.count + serverPending }
@@ -119,7 +151,63 @@ enum ActivityFeed {
                                              detail: "\(d.label) · \(agent.name)", date: d.receivedAt,
                                              symbol: d.icon))
         }
+        s.working = working(agents: store.agents)
         return s
+    }
+
+    /// Los agentes cuyas tareas entran a «En curso». En demo todos comparten la misma lista
+    /// falsa: con uno basta para no repetirla.
+    static func taskAgents(_ store: LiveAgentStore) -> [Agent] {
+        DemoData.encendido ? Array(store.agents.prefix(1)) : store.agents
+    }
+
+    /// Las tareas que se mueven o vienen (`AgentTasksStore`), de todos los agentes. Lo que te
+    /// necesita NO entra aquí: eso ya llega por permisos y avisos, y se contaría doble.
+    private static func working(agents: [Agent]) -> [ActivityItem] {
+        let tasks = AgentTasksStore.shared
+        var out: [ActivityItem] = []
+        for agent in agents {
+            for t in tasks.items(for: agent.id) where t.status == .working || t.status == .upcoming {
+                var detail = t.detail ?? (t.status == .working ? "Trabajando" : "")
+                if let due = t.dueAt, t.status == .upcoming {
+                    detail = "\(ChatsView.timeLabel(due, now: Date()))" + (detail.isEmpty ? "" : " · \(detail)")
+                }
+                if agents.count > 1 || DemoData.encendido { detail = detail.isEmpty ? agent.name : "\(agent.name) · \(detail)" }
+                var item = ActivityItem(id: "t-\(agent.id)-\(t.id)", kind: .task, agent: agent,
+                                        sessionID: t.sessionID, title: t.title, detail: detail,
+                                        date: t.updatedAt ?? t.dueAt ?? .distantPast,
+                                        symbol: t.status == .working ? "circle.dotted" : "calendar")
+                item.progress = t.progress
+                out.append(item)
+            }
+        }
+        // Lo que corre primero; luego lo que viene, por fecha.
+        return out.sorted { a, b in
+            let wa = a.symbol == "circle.dotted", wb = b.symbol == "circle.dotted"
+            if wa != wb { return wa }
+            return a.date > b.date
+        }
+    }
+
+    /// Pide las Tareas de todos los agentes a la vez (al abrir «Hoy» y al jalar para recargar).
+    static func refreshTasks(_ store: LiveAgentStore) async {
+        let ids = taskAgents(store).map(\.id)
+        await withTaskGroup(of: Void.self) { group in
+            for id in ids { group.addTask { await AgentTasksStore.shared.refresh(id) } }
+        }
+    }
+
+    /// El brief de HOY, si llegó: su aviso guardado y el encabezado en un renglón
+    /// («**2 cosas en curso y 1 que te necesita**» → sin asteriscos).
+    static func todayBrief(now: Date = Date()) -> (notice: NoticeItem, headline: String)? {
+        guard let n = NoticeHistory.shared.items.first(where: {
+            ($0.title.contains(DigestMessage.label) || $0.body.contains(DigestMessage.label))
+                && Calendar.current.isDate($0.date, inSameDayAs: now)
+        }) else { return nil }
+        let line = n.body.components(separatedBy: "\n")
+            .map { $0.replacingOccurrences(of: "*", with: "").trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty && !$0.contains(DigestMessage.label) && !$0.hasPrefix("---") && !$0.hasPrefix("```") }
+        return (n, line ?? "Tu brief de hoy")
     }
 
     /// Lo que el pedido te pide, en una línea.
@@ -182,35 +270,46 @@ struct ActivityBell: View {
     }
 }
 
-/// «Avisos»: permisos y ventas que esperan, respuestas sin ver, entregas recientes y el
-/// historial de push de 30 días. Tocar una línea cierra la hoja y la abre igual que el push;
+/// «Hoy»: un solo lugar para lo que espera tu respuesta, lo que te llegó, lo que tus agentes traen entre manos y lo que
+/// te avisaron (antes «Avisos», más el brief y las Tareas de cada agente; idea del 14-dic,
+/// inspirada en el tablero de Muse). Tocar una línea cierra la hoja y la abre igual que el push;
 /// abrir la hoja no marca nada como leído.
-struct ActivitySheet: View {
+struct TodaySheet: View {
     let store: LiveAgentStore
     /// Se eligió una línea: quien presenta cierra la hoja y entra al hilo.
     var onOpen: (ActivityItem) -> Void
+
+    enum Filter: String, CaseIterable { case all, waiting, working }
+    @State private var filter: Filter = .all
 
     var body: some View {
         let s = ActivityFeed.sections(store)
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                Text("Avisos")
-                    .font(.system(size: 24, weight: .bold))
-                    .tracking(-0.3)
-                    .foregroundStyle(Color.gInk)
-                    .padding(.top, 18)
+                header(s)
                 if s.isEmpty {
                     emptyState
                 } else {
-                    section("Te espera", s.waiting)
-                    section("Nuevo", s.replies)
-                    // Los avisos antes que las entregas: con muchos archivos, el brief y los
-                    // avisos de Ventas quedaban hasta abajo y nadie los encontraba (Mariana, 19-nov).
-                    // Como el Centro de notificaciones: partido por día (Brenda, 6-dic).
-                    ForEach(Self.byDay(s.history), id: \.title) { day in
-                        section(day.title, day.items)
+                    chips(s)
+                    switch filter {
+                    case .all:
+                        section("Esperan tu respuesta", s.waiting)
+                        section("Te llegó", s.arrived)
+                        section("En curso", s.working)
+                        // Los avisos antes que las entregas: con muchos archivos, el brief y los
+                        // avisos de Ventas quedaban hasta abajo y nadie los encontraba (Mariana, 19-nov).
+                        // Como el Centro de notificaciones: partido por día (Brenda, 6-dic).
+                        ForEach(Self.byDay(s.history), id: \.title) { day in
+                            section(day.title, day.items)
+                        }
+                        section("Entregas anteriores", s.olderDeliveries)
+                    case .waiting:
+                        if s.waiting.isEmpty { quiet("Nada espera tu respuesta.") }
+                        section("Esperan tu respuesta", s.waiting)
+                    case .working:
+                        if s.working.isEmpty { quiet("Tus agentes no traen nada en curso.") }
+                        section("En curso", s.working)
                     }
-                    section("Entregas", s.deliveries)
                 }
             }
             .padding(.horizontal, Theme.Space.screenH)
@@ -218,9 +317,111 @@ struct ActivitySheet: View {
         }
         .scrollIndicators(.hidden)
         .background(Color.gBg)
+        .animation(.spring(response: 0.32, dampingFraction: 0.88), value: filter)
         .accessibilityIdentifier("hoja-actividad")
-        .task { await NoticeHistory.shared.refresh() }
-        .refreshable { await NoticeHistory.shared.refresh() }
+        .task {
+            async let notices: Void = NoticeHistory.shared.refresh()
+            async let tasks: Void = ActivityFeed.refreshTasks(store)
+            _ = await (notices, tasks)
+        }
+        .refreshable {
+            async let notices: Void = NoticeHistory.shared.refresh()
+            async let tasks: Void = ActivityFeed.refreshTasks(store)
+            _ = await (notices, tasks)
+        }
+    }
+
+    /// La fecha chica, «Hoy» en grande y un renglón: el brief de hoy si llegó, si no la cuenta.
+    private func header(_ s: ActivityFeed.Sections) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(Self.longDate(Date()))
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Color.gInk3)
+            Text("Hoy")
+                .font(.system(size: 34, weight: .bold))
+                .tracking(-0.6)
+                .foregroundStyle(Color.gInk)
+            if let brief = ActivityFeed.todayBrief() {
+                Button {
+                    onOpen(ActivityItem(id: "n-\(brief.notice.id)", kind: .notice, agent: nil,
+                                        sessionID: brief.notice.sessionID, title: brief.notice.title,
+                                        detail: brief.headline, date: brief.notice.date, notice: brief.notice))
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "sun.max.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Color.gAmberInk)
+                        Text(brief.headline)
+                            .font(.system(size: 16))
+                            .foregroundStyle(Color.gInk2)
+                            .multilineTextAlignment(.leading)
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(Color.gInk3)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("hoy-brief")
+            } else if !s.isEmpty {
+                Text(Self.summary(s))
+                    .font(.system(size: 16))
+                    .foregroundStyle(Color.gInk2)
+            }
+        }
+        .padding(.top, 18)
+    }
+
+    /// «1 espera tu permiso · 6 te contestaron · 3 en curso», sin las partes en cero.
+    static func summary(_ s: ActivityFeed.Sections) -> String {
+        var parts = s.verbs
+        if !s.working.isEmpty { parts.append("\(s.working.count) en curso") }
+        return parts.isEmpty ? "Todo al día." : parts.joined(separator: " · ")
+    }
+
+    static func longDate(_ d: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "es_MX")
+        f.dateFormat = "EEEE d 'de' MMMM"
+        return f.string(from: d).capitalized(with: Locale(identifier: "es_MX"))
+    }
+
+    /// Todo · Esperan respuesta · En curso, con su número (como el «All 10 · Needs you 5» de Muse).
+    private func chips(_ s: ActivityFeed.Sections) -> some View {
+        HStack(spacing: 8) {
+            chip(.all, "Todo", s.waiting.count + s.arrived.count + s.working.count)
+            chip(.waiting, "Esperan respuesta", s.waiting.count)
+            chip(.working, "En curso", s.working.count)
+        }
+    }
+
+    private func chip(_ f: Filter, _ title: String, _ count: Int) -> some View {
+        let on = filter == f
+        return Button { filter = f } label: {
+            HStack(spacing: 5) {
+                Text(title).font(.system(size: 14, weight: .semibold))
+                if count > 0 {
+                    Text("\(count)")
+                        .font(.system(size: 13, weight: .medium).monospacedDigit())
+                        .foregroundStyle(on ? Color.white.opacity(0.7) : Color.gInk3)
+                }
+            }
+            .foregroundStyle(on ? Color.white : Color.gInk)
+            .padding(.horizontal, 14)
+            .frame(height: 36)
+            .background(on ? Color.gInk : Color.gCard, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("hoy-chip-\(f.rawValue)")
+    }
+
+    private func quiet(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 15))
+            .foregroundStyle(Color.gInk3)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 40)
     }
 
     /// «Hoy», «Ayer» y luego «jueves 3 de diciembre», en el orden en que llegan (más nuevo arriba).
@@ -301,7 +502,7 @@ struct ActivitySheet: View {
                             .fixedSize()
                     }
                     Spacer(minLength: 4)
-                    if item.date > .distantPast {
+                    if item.date > .distantPast, item.kind != .task {
                         Text(Self.relativeTime(item.date))
                             .font(.system(size: 12).monospacedDigit())
                             .foregroundStyle(Color.gInk3)
@@ -316,6 +517,11 @@ struct ActivitySheet: View {
                                          : Color.gInk3)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
+                }
+                if let p = item.progress {
+                    ProgressView(value: Double(p.done), total: Double(p.total))
+                        .tint(Color.gPrimary)
+                        .padding(.top, 4)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -372,12 +578,63 @@ struct ActivitySheet: View {
             Text("Todo al día")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(Color.gInk)
-            Text("Aquí verás cada aviso de los últimos 30 días: lo que tus agentes te pidan, te entreguen o te avisen de ventas.")
+            Text("Aquí verás lo que tus agentes te pidan, lo que traen en curso y cada aviso de los últimos 30 días.")
                 .font(.system(size: 14))
                 .foregroundStyle(Color.gInk3)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 60)
+    }
+}
+
+/// La tarjeta de arriba de Chats, en una sola fila (Brenda, 14-dic), con verbos concretos en vez
+/// de «te necesitan» (bliss, 14-dic): «1 espera tu permiso · 6 te contestaron · Ver ›».
+/// Ámbar con «!» sólo si algo se frena sin ti; si sólo te llegaron cosas, en el lila de la marca.
+/// Sale cuando la campanita tiene número (`attentionCount`), para que nunca se contradigan.
+struct AttentionCard: View {
+    let store: LiveAgentStore
+    var onReview: () -> Void
+
+    var body: some View {
+        let s = ActivityFeed.sections(store)
+        if s.attentionCount > 0 {
+            let text = s.verbs.isEmpty ? "Tienes avisos nuevos" : s.verbs.joined(separator: " · ")
+            let ink = s.blocks ? Color.gAmberInk : Color.gPrimary
+            Button(action: onReview) {
+                HStack(spacing: 10) {
+                    Image(systemName: s.blocks ? "exclamationmark" : "tray.full.fill")
+                        .font(.system(size: s.blocks ? 13 : 11, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 26, height: 26)
+                        .background(ink, in: Circle())
+                    Text(text)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color.gInk)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 3) {
+                        Text("Ver")
+                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+                    }
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color.gInk)
+                    .padding(.horizontal, 12)
+                    .frame(height: 32)
+                    .background(Color.gCard, in: Capsule())
+                    .fixedSize()
+                }
+                .padding(.leading, 10)
+                .padding(.trailing, 8)
+                .frame(minHeight: 48)
+                .background(s.blocks ? Color.gAmberTint : Color.gPrimaryTint,
+                            in: RoundedRectangle(cornerRadius: Theme.Radius.list, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.list, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(text). Ver")
+            .accessibilityIdentifier("chats-revisar")
+            .transition(.opacity.combined(with: .move(edge: .top)))
+        }
     }
 }

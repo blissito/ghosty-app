@@ -29,7 +29,7 @@ struct ChatsView: View {
     /// ¿Ya se fue el título grande hacia arriba? Entonces sale el chico en la barra.
     @State private var tituloArriba = false
     @State private var nueva = false
-    /// La hoja «Actividad» (la campanita).
+    /// La hoja «Hoy» (la campanita y la tarjeta ámbar).
     @State private var showActivity = false
     /// El ⋯: menú propio (tarjeta blanca, radio 18, borde fino), no el nativo.
     @State private var menuAbierto = false
@@ -173,6 +173,11 @@ struct ChatsView: View {
                     .padding(.bottom, 10)
                 buscador.padding(.bottom, 12)
                 if variosAgentes { chips(todas, orden: agentesOrdenados(todas)).padding(.bottom, 8) }
+                // Lo que te necesita, arriba de todo (como el tablero de Muse); abre «Hoy».
+                if !seleccionando && busqueda.isEmpty {
+                    AttentionCard(store: store) { showActivity = true }
+                        .padding(.vertical, 8)
+                }
                 lista(rows)
             }
             .padding(.horizontal, Theme.Space.screenH)
@@ -226,7 +231,7 @@ struct ChatsView: View {
             .presentationCornerRadius(Theme.Radius.sheet)
         }
         .sheet(isPresented: $showActivity) {
-            ActivitySheet(store: store) { item in
+            TodaySheet(store: store) { item in
                 if let route = item.factoryRoute {
                     // Un pedido de la Fábrica: a su pestaña, con el pedido ya abierto.
                     showActivity = false
@@ -278,7 +283,8 @@ struct ChatsView: View {
 
     /// ⋯ · «Chats» (cuando el grande ya se fue) · 🔔 · ☆ · +
     private var topBar: some View {
-        HStack(spacing: 2) {
+        // Mismo aire entre 🔔, ☆ y + (Brenda, 14-dic: estaban disparejos).
+        HStack(spacing: 10) {
             // Como WhatsApp: icono solo, sin fondo.
             Button {
                 withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) { menuAbierto.toggle() }
@@ -298,7 +304,6 @@ struct ChatsView: View {
 
             // Lo que pasó mientras no mirabas: permisos, respuestas y entregas.
             ActivityBell(store: store, isPresented: $showActivity)
-                .padding(.trailing, 2)
 
             // Donde WhatsApp pone la cámara: la estrella de «sólo favoritos».
             Button {
@@ -316,7 +321,6 @@ struct ChatsView: View {
             .accessibilityLabel("Sólo favoritos")
             .accessibilityAddTraits(soloFavoritos ? .isSelected : [])
             .accessibilityIdentifier("chats-favoritos")
-            .padding(.trailing, 12)
 
             // Con un agente filtrado, el + empieza directo con ESE agente: el filtro ya dice
             // con quién hablas. Para otro agente, «Todos» y sale la hoja.

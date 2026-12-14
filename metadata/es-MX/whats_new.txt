@@ -1,5 +1,5 @@
-Ahora puedes prender o apagar desde la app los números de WhatsApp que contesta tu agente: entra a la hoja del agente y toca «Canales · WhatsApp».
+Nueva pantalla «Hoy»: en un solo lugar ves lo que espera tu respuesta, lo que tus agentes te contestaron o entregaron y lo que traen en curso, con el resumen de tu brief de la mañana arriba.
 
-Las páginas de ghosty.studio que abres desde la app ya entran con tu sesión, sin volver a iniciar.
+En Chats, una barra te dice de un vistazo qué pasa: quién espera tu permiso, quién te contestó y qué te entregaron. Tócala para verlo todo.
 
-Mejoras en Desarrollo y en la Fábrica.
+Ajustes de diseño en la barra de arriba de Chats.
