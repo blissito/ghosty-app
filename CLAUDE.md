@@ -105,6 +105,32 @@ revisión EN CUANTO se apruebe y publique la 1.0.7: `asc.py publicar` → `asc.p
 9. **Después**: `ghosty app suggest <build nueva>` (CLI 0.100+; aviso que se cierra; `ghosty app ls` dice
    cómo está). `minBuild` sólo si la vieja rompe algo que no se puede parchar en gs.
 
+## «Hoy» y barra de Chats (1.0.25, 14-dic) — en revisión
+
+Build **124** (`main` al 4896bf52) en TestFlight (Alpha) y en revisión desde el 14-dic, salida AUTOMÁTICA. Al salir:
+`ghosty app suggest 124`. La build 123 (primera versión, aún con «te necesitan») quedó sólo en TestFlight. Android 1.2.11 (37)
+lleva lo mismo y está en producción de Play, en revisión. Idea sacada del «Muse Dash» de Meta (capturas en
+`~/Downloads/muse-spaces-capturas/`).
+
+- **«Hoy»** (`TodaySheet` en `ActivityView.swift`) reemplaza a «Avisos»; la abren la campanita y la barra. Lleva la fecha,
+  el renglón del brief de hoy (`ActivityFeed.todayBrief`, sacado de `NoticeHistory`), los chips Todo · Esperan respuesta ·
+  En curso y las secciones Esperan tu respuesta (`waiting`) → Te llegó (`arrived`: respuestas + entregas de 24 h) →
+  En curso (`working`: Tareas `working`/`upcoming` de TODOS los agentes, `ActivityFeed.refreshTasks`) → avisos por día →
+  Entregas anteriores.
+- **La barra de Chats** (`AttentionCard`) va en UNA fila (Brenda) y usa **verbos concretos, nunca «te necesitan»** (bliss:
+  un video que encargaste no te necesita, te lo entregan): «1 espera tu permiso · 2 por decidir · 6 te contestaron ·
+  1 entrega» (`Sections.verbs`). Es ámbar con «!» sólo si algo se frena sin ti (`blocks`); si no, lila. Sale cuando la
+  campanita tiene número (`attentionCount` no cambió).
+- 🔔, ☆ y + van con `HStack(spacing: 10)`: antes había 4 pt entre unos y 14 pt entre otros.
+- ⚠️ **Sin probar:** la hoja «Hoy» con datos reales de varios agentes (en el demo, las Tareas sólo se piden del primer
+  agente porque todos comparten la lista falsa). No hay paso de UI test nuevo: falta agregar barra → «Hoy» → chips a
+  `testRecorrido`.
+- **Idea propuesta (sin decidir ni construir):** «Páginas vivas»: fijar en Chats una página que el agente publica
+  (`liveUrl`) y que se refresca sola, como los Spaces de Muse.
+- El 14-dic se volvió a perder el runtime de iOS. Sin él no compila ni para el teléfono («iOS 26.2 is not installed»).
+  Se baja con `xcodebuild -downloadPlatform iOS` (~8 GB). Si `instalar.sh` dice «developer disk image could not be
+  mounted», el teléfono está bloqueado.
+
 ## El núcleo: `Core/` vs `GhostyApp/`
 
 Una sola base para dos apps: **Personal** (esta, en tienda) y **Work** (Teams + Sales, aún no
