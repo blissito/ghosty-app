@@ -42,6 +42,17 @@ conclusiones equivocadas por eso.
 La API (`scripts/asc.py builds`) **no lista** lo que está procesando, así que "no aparece"
 no distingue entre procesando, rechazado y nunca llegado.
 
+## ⏳ Pendiente: mandar idioma y zona a gs (anotado 14-dic-2026)
+
+Android ya lo hace desde 1.2.10 (`~/ghosty-android`, commits `8dc8ea5`/`c154c34`); iOS todavía no.
+Caso: un usuario de Brasil recibía el brief y los avisos de límite en español y con hora de CDMX.
+- Al abrir la app con sesión y al iniciar sesión, UNA vez por arranque: `PUT /api/v2/me/locale` con
+  `{"locale": Locale.current.identifier(.bcp47), "timeZone": TimeZone.current.identifier}`. Si falla, sólo log.
+  gs guarda `User.locale` y la zona del brief; con eso el brief, su voz y los avisos de límite salen en su idioma.
+- Header `Accept-Language` en todas las peticiones.
+- Fechas y horas del panel de uso en la zona del teléfono, no fijas en CDMX.
+- ⚠️ Nada de dinero en la app (ni precios ni pagos): los cobros en USD (fuera de México) viven sólo en la web.
+
 ## Actualizar la app en la tienda (cada vez)
 
 La primera actualización fue la 1.0.1 (2026-09-26). La 1.0.2 (build 58, rediseño de Brenda +
