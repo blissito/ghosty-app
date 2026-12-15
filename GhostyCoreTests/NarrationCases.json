@@ -1,0 +1,152 @@
+{
+  "_nota": "Fuente única: ghosty-studio app/lib/narracion.cases.json. No editar la copia de las apps: scripts/sync-narration-cases.sh. `parts` = tramos tal como llegaron, con un corte (herramienta) al final de cada uno.",
+  "live": [
+    {
+      "name": "dos pasos y respuesta",
+      "parts": [
+        "Voy a leer el glosario de la marca.",
+        "\n\nMucho menú; busco el contenido real de la página."
+      ],
+      "tail": "\n\n## Menú de temporada\n\n- **Pozole** verde\n- Tostadas\n\nTe dejo el [glosario](https://ghosty.studio/g).",
+      "steps": [
+        "Voy a leer el glosario de la marca.",
+        "Mucho menú; busco el contenido real de la página."
+      ],
+      "rest": "## Menú de temporada\n\n- **Pozole** verde\n- Tostadas\n\nTe dejo el [glosario](https://ghosty.studio/g)."
+    },
+    {
+      "name": "un paso de varios renglones queda en uno",
+      "parts": [
+        "Reviso tus\narchivos."
+      ],
+      "tail": "\n\nListo.",
+      "steps": [
+        "Reviso tus archivos."
+      ],
+      "rest": "Listo."
+    },
+    {
+      "name": "todavía sin respuesta",
+      "parts": [
+        "Voy a leer el glosario de la marca."
+      ],
+      "tail": "",
+      "steps": [
+        "Voy a leer el glosario de la marca."
+      ],
+      "rest": ""
+    },
+    {
+      "name": "emoji: cada plataforma cuenta letras distinto",
+      "parts": [
+        "Reviso 👩🏽‍💻 tu código.",
+        "\n\nPruebo 🎉."
+      ],
+      "tail": "\n\nListo 👍🏼",
+      "steps": [
+        "Reviso 👩🏽‍💻 tu código.",
+        "Pruebo 🎉."
+      ],
+      "rest": "Listo 👍🏼"
+    },
+    {
+      "name": "300 letras todavía es narración",
+      "parts": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "tail": "\n\nListo.",
+      "steps": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "rest": "Listo."
+    },
+    {
+      "name": "301 letras ya es contenido",
+      "parts": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "tail": "\n\nListo.",
+      "steps": [],
+      "rest": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\nListo."
+    },
+    {
+      "name": "dos párrafos son contenido",
+      "parts": [
+        "Esto es un reporte.\n\nCon dos párrafos."
+      ],
+      "tail": "\n\nListo.",
+      "steps": [],
+      "rest": "Esto es un reporte.\n\nCon dos párrafos.\n\nListo."
+    },
+    {
+      "name": "un bloque de código es contenido",
+      "parts": [
+        "Corre esto: ```ls```"
+      ],
+      "tail": "\n\nListo.",
+      "steps": [],
+      "rest": "Corre esto: ```ls```\n\nListo."
+    }
+  ],
+  "saved": [
+    {
+      "name": "copia de gs: dos pasos y respuesta",
+      "text": "- ✓ Voy a leer el glosario de la marca.\n- ✓ Mucho menú; busco el contenido real de la página.\n\n## Menú de temporada\n\n- **Pozole** verde\n- Tostadas\n\nTe dejo el [glosario](https://ghosty.studio/g).",
+      "steps": [
+        "Voy a leer el glosario de la marca.",
+        "Mucho menú; busco el contenido real de la página."
+      ],
+      "rest": "## Menú de temporada\n\n- **Pozole** verde\n- Tostadas\n\nTe dejo el [glosario](https://ghosty.studio/g)."
+    },
+    {
+      "name": "sólo pasos",
+      "text": "- ✓ Voy a leer el glosario de la marca.",
+      "steps": [
+        "Voy a leer el glosario de la marca."
+      ],
+      "rest": ""
+    },
+    {
+      "name": "texto simple",
+      "text": "Hola",
+      "steps": [],
+      "rest": "Hola"
+    },
+    {
+      "name": "lista normal",
+      "text": "- Pozole\n- Tostadas",
+      "steps": [],
+      "rest": "- Pozole\n- Tostadas"
+    },
+    {
+      "name": "lista de tareas",
+      "text": "- [x] Listo\n- [ ] Falta",
+      "steps": [],
+      "rest": "- [x] Listo\n- [ ] Falta"
+    },
+    {
+      "name": "palomitas que no van al inicio",
+      "text": "Hice esto:\n- ✓ Uno\n- ✓ Dos",
+      "steps": [],
+      "rest": "Hice esto:\n- ✓ Uno\n- ✓ Dos"
+    },
+    {
+      "name": "marca vacía",
+      "text": "- ✓ ",
+      "steps": [],
+      "rest": "- ✓ "
+    },
+    {
+      "name": "marca con puros espacios",
+      "text": "- ✓   ",
+      "steps": [],
+      "rest": "- ✓   "
+    },
+    {
+      "name": "vacío",
+      "text": "",
+      "steps": [],
+      "rest": ""
+    }
+  ]
+}
